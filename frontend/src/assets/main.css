@@ -87,6 +87,7 @@ nav {
 .nav-button {
   padding: .5rem .75rem;
   color: #fff;
+  text-decoration: none;
   background: transparent;
   border: 1px solid transparent;
   border-radius: .375rem;
