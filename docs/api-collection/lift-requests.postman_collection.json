@@ -1,0 +1,393 @@
+{
+  "info": {
+    "name": "Лифт-Сервис — REST API ЛР08",
+    "description": "Запустите ASP.NET Core на localhost:5000 и выполните запросы по порядку. Список нового процесса пуст. Успешный POST сохраняет id для следующих шагов.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "liftRequestId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Получить список — 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/lift-requests"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Ответ — массив', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Создать заявку — 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/lift-requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Не открываются двери лифта\",\n  \"liftId\": 2,\n  \"description\": \"Лифт остановился на первом этаже, двери остаются закрытыми.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Ответ содержит созданную заявку', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.id).to.be.a('number').and.to.be.above(0);",
+              "  pm.expect(body.number).to.match(/^ЛФТ-\\d{4}-\\d{4,}$/);",
+              "  pm.expect(body.status).to.eql('New');",
+              "  pm.expect(body.assigneeUserId).to.eql(null);",
+              "  pm.expect(pm.response.headers.get('Location')).to.include('/api/lift-requests/' + body.id);",
+              "  pm.collectionVariables.set('liftRequestId', String(body.id));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Прочитать созданную заявку — 200",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/lift-requests/{{liftRequestId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Совпадает ID', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('liftRequestId'));",
+              "  pm.expect(body.status).to.eql('New');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Короткий заголовок — 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/lift-requests",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Лиф\",\n  \"liftId\": 2,\n  \"description\": \"Лифт остановился на первом этаже, двери остаются закрытыми.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "pm.test('Есть ошибка заголовка', () => pm.expect(pm.response.json().errors.title).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Несуществующий ID — 404",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/lift-requests/999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Взять в работу без исполнителя — 409",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "7"
+          }
+        ],
+        "url": "{{baseUrl}}/api/lift-requests/{{liftRequestId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Назначить лифтёра — 200",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/lift-requests/{{liftRequestId}}/assignee",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 7\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Исполнитель назначен, статус прежний', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('liftRequestId'));",
+              "  pm.expect(body.assigneeUserId).to.eql(7);",
+              "  pm.expect(body.status).to.eql('New');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. Чужой лифтёр пытается взять заявку — 409",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "8"
+          }
+        ],
+        "url": "{{baseUrl}}/api/lift-requests/{{liftRequestId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. Назначенный лифтёр берёт в работу — 200",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "7"
+          }
+        ],
+        "url": "{{baseUrl}}/api/lift-requests/{{liftRequestId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Статус изменился, исполнитель прежний', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('liftRequestId'));",
+              "  pm.expect(body.status).to.eql('InProgress');",
+              "  pm.expect(body.assigneeUserId).to.eql(7);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Закрыть заявку — 200",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "7"
+          }
+        ],
+        "url": "{{baseUrl}}/api/lift-requests/{{liftRequestId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Closed\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Заявка закрыта', () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('liftRequestId'));",
+              "  pm.expect(body.status).to.eql('Closed');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Повторно открыть закрытую заявку — 409",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "7"
+          }
+        ],
+        "url": "{{baseUrl}}/api/lift-requests/{{liftRequestId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

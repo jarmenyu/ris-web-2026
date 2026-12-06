@@ -85,3 +85,19 @@ dotnet run
 Данные заявок пока в памяти учебного mock во Vue и исчезают при обновлении страницы. Серверное создание заявок появится в ЛР8. Первое серверное хранилище будет в памяти процесса, поэтому перезапуск backend будет очищать его данные.
 
 - [ЛР7. Отчёт и проверка каркаса API](docs/reports/lab-07.md)
+
+## ЛР8. REST API заявок
+
+Запустите backend по инструкции ЛР7. Базовый адрес — `http://localhost:5000`, список маршрутов доступен в [Swagger](http://localhost:5000/swagger).
+
+- `GET /api/lift-requests` возвращает список. Можно добавить `?status=New`.
+- `GET /api/lift-requests/{id}` возвращает одну заявку.
+- `POST /api/lift-requests` принимает `title`, `liftId` и `description`. Номер, ID и статус `New` задаёт сервер.
+- `PATCH /api/lift-requests/{id}/assignee` принимает `assigneeUserId`.
+- `PATCH /api/lift-requests/{id}/status` принимает `status`. Для `InProgress` и `Closed` укажите ID назначенного лифтёра в учебном заголовке `X-User-Id`. Проверка входа и ролей появится в ЛР11.
+
+Для примеров есть лифты с ID `1` и `2`, лифтёры с ID `7` и `8`. Список заявок изначально пуст и хранится в памяти процесса. Перезапуск сервера сбрасывает созданные записи.
+
+В Postman выберите **Import**, откройте [коллекцию ЛР8](docs/api-collection/lift-requests.postman_collection.json) и запустите запросы в указанном порядке. Базовый адрес задан переменной `baseUrl`. Запрос создания записывает ID ответа в `liftRequestId` для следующих шагов.
+
+- [ЛР8. Отчёт и проверка REST API](docs/reports/lab-08.md)
