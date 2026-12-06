@@ -65,3 +65,23 @@ npm run dev
 Перед запуском можно скопировать `frontend/.env.example` в `frontend/.env`. По умолчанию Vue использует учебный mock с задержкой около полусекунды. Для HTTP-режима установите `VITE_USE_MOCK=false`. Адрес API задаётся через `VITE_API_BASE_URL` и по умолчанию равен `http://localhost:5000`. После изменения настроек перезапустите Vite.
 
 - [ЛР6. Отчёт и проверка ответов API](docs/reports/lab-06.md)
+
+## ЛР7. Запуск ASP.NET Core Web API
+
+Установите [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Из корня репозитория выполните
+
+```bash
+cd backend
+dotnet restore
+dotnet run
+```
+
+Сервер запускается на [http://localhost:5000](http://localhost:5000) в среде Development.
+
+- [Swagger](http://localhost:5000/swagger) показывает доступные маршруты и позволяет вызывать их из браузера.
+- [GET /health](http://localhost:5000/health) возвращает `200 OK` и текст `ok`. Это проверка доступности процесса (liveness).
+- [GET /info](http://localhost:5000/info) возвращает имя приложения, среду и номер лабораторной.
+
+Данные заявок пока в памяти учебного mock во Vue и исчезают при обновлении страницы. Серверное создание заявок появится в ЛР8. Первое серверное хранилище будет в памяти процесса, поэтому перезапуск backend будет очищать его данные.
+
+- [ЛР7. Отчёт и проверка каркаса API](docs/reports/lab-07.md)
