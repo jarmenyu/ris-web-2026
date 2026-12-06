@@ -18,3 +18,19 @@ export const items = ref([
     assigneeFullName: 'Алексей Иванов',
   },
 ])
+
+let nextId = Math.max(0, ...items.value.map((item) => item.id)) + 1
+
+export function addItem({ title, liftId, description }) {
+  const id = nextId++
+
+  items.value.push({
+    id,
+    number: `TMP-${id}`,
+    title,
+    liftId,
+    description,
+    status: 'New',
+    assigneeFullName: null,
+  })
+}

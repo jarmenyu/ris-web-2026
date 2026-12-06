@@ -203,6 +203,16 @@ textarea {
   font-size: .875rem;
 }
 
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: #9c2929;
+}
+
+.field-error {
+  color: #9c2929;
+  font-size: .875rem;
+}
+
 .primary-button {
   padding: .625rem 1rem;
   color: #fff;

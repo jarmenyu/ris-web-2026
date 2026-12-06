@@ -6,7 +6,7 @@ import { items } from '../ticketsStore.js'
 <template>
   <section aria-labelledby="list-title">
     <h1 id="list-title">Заявки на неисправность</h1>
-    <p class="intro">Тестовые заявки по лифтам учебных корпусов.</p>
+    <p class="intro">Добавленные заявки хранятся до обновления страницы.</p>
     <TicketTable :items="items" />
   </section>
 </template>
