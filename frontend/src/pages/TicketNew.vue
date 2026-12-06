@@ -1,32 +1,23 @@
 <script setup>
 import { nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { addItem } from '../ticketsStore.js'
+import { createTicket } from '../api/tickets.js'
+import { validateTicket } from '../ticketValidation.js'
+import { lastCreatedTicket } from '../ticketsStore.js'
 
 const router = useRouter()
 const initialForm = { title: '', liftId: '', description: '' }
 const form = ref({ ...initialForm })
 const errors = ref({})
+const submitError = ref('')
 const isSubmitting = ref(false)
 const formElement = ref(null)
 const firstField = ref(null)
 
 onMounted(() => firstField.value?.focus())
 
-function validate({ title, liftId, description }) {
-  const fieldErrors = {}
-
-  if (title.length < 5 || title.length > 80) {
-    fieldErrors.title = 'Введи тему длиной от 5 до 80 символов.'
-  }
-  if (!Number.isSafeInteger(liftId) || liftId < 1) {
-    fieldErrors.liftId = 'Введи положительный целый ID лифта.'
-  }
-  if (description.length < 10 || description.length > 500) {
-    fieldErrors.description = 'Введи описание длиной от 10 до 500 символов.'
-  }
-
-  return fieldErrors
+function focusFirstError() {
+  return nextTick(() => formElement.value?.querySelector('[aria-invalid="true"]')?.focus())
 }
 
 async function onCreate() {
@@ -38,18 +29,27 @@ async function onCreate() {
     description: form.value.description.trim(),
   }
 
-  errors.value = validate(draft)
+  submitError.value = ''
+  errors.value = validateTicket(draft)
   if (Object.keys(errors.value).length > 0) {
-    await nextTick()
-    formElement.value?.querySelector('[aria-invalid="true"]')?.focus()
+    await focusFirstError()
     return
   }
 
   isSubmitting.value = true
   try {
-    addItem(draft)
+    lastCreatedTicket.value = await createTicket(draft)
     form.value = { ...initialForm }
     await router.push('/')
+  } catch (error) {
+    submitError.value = error.message
+    if (error.status === 400 && error.fields) {
+      for (const field of Object.keys(initialForm)) {
+        const messages = error.fields[field]
+        if (Array.isArray(messages)) errors.value[field] = messages.join(' ')
+      }
+      await focusFirstError()
+    }
   } finally {
     isSubmitting.value = false
   }
@@ -104,7 +104,10 @@ async function onCreate() {
         <p id="description-hint" class="hint">От 10 до 500 символов. Укажи этаж и опиши неисправность.</p>
         <p v-if="errors.description" id="description-error" class="field-error">{{ errors.description }}</p>
       </div>
-      <button type="submit" class="primary-button" :disabled="isSubmitting">Создать</button>
+      <button type="submit" class="primary-button" :disabled="isSubmitting">
+        {{ isSubmitting ? 'Создаём…' : 'Создать' }}
+      </button>
+      <p v-if="submitError" class="field-error submit-error" role="alert">{{ submitError }}</p>
     </form>
   </section>
 </template>

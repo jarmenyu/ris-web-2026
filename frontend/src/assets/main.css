@@ -213,6 +213,16 @@ textarea[aria-invalid="true"] {
   font-size: .875rem;
 }
 
+.load-error {
+  display: grid;
+  justify-items: start;
+  gap: .75rem;
+}
+
+.submit-error {
+  margin-top: .75rem;
+}
+
 .primary-button {
   padding: .625rem 1rem;
   color: #fff;
@@ -224,6 +234,11 @@ textarea[aria-invalid="true"] {
 
 .primary-button:hover {
   background: #173b34;
+}
+
+.primary-button:disabled {
+  opacity: .7;
+  cursor: wait;
 }
 
 .feedback {
