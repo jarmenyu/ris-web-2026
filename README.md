@@ -68,6 +68,8 @@ npm run dev
 
 ## ЛР7. Запуск ASP.NET Core Web API
 
+Для текущей версии сначала настройте PostgreSQL по [инструкции ЛР10](#лр10-ef-core-и-postgresql).
+
 Установите [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Из корня репозитория выполните
 
 ```bash
@@ -96,7 +98,7 @@ dotnet run
 - `PATCH /api/lift-requests/{id}/assignee` принимает `assigneeUserId`.
 - `PATCH /api/lift-requests/{id}/status` принимает `status`. Для `InProgress` и `Closed` укажите ID назначенного лифтёра в учебном заголовке `X-User-Id`. Проверка входа и ролей появится в ЛР11.
 
-Для примеров есть лифты с ID `1` и `2`, лифтёры с ID `7` и `8`. Список заявок изначально пуст и хранится в памяти процесса. Перезапуск backend сбрасывает созданные через API записи.
+Для примеров есть лифты с ID `1` и `2`, лифтёры с ID `7` и `8`. В версии ЛР8 заявки хранились в памяти процесса. В текущей версии они записываются в PostgreSQL.
 
 В Postman выберите **Import**, откройте [коллекцию ЛР8](docs/api-collection/lift-requests.postman_collection.json) и запустите запросы в указанном порядке. Базовый адрес задан переменной `baseUrl`. Запрос создания записывает ID ответа в `liftRequestId` для следующих шагов.
 
@@ -121,3 +123,28 @@ psql -h localhost -U postgres -d lift_service_lab09 -v ON_ERROR_STOP=1 -f db/que
 PostgreSQL хранит учебные данные на диске. Подключение ASP.NET Core к базе входит в ЛР10.
 
 - [ЛР9. Отчёт и результаты SQL-запросов](docs/reports/lab-09.md)
+
+## ЛР10. EF Core и PostgreSQL
+
+Запустите PostgreSQL и создайте отдельную пустую базу `lift_service_lab10`. Это можно сделать в pgAdmin или командой `createdb -h localhost -U postgres -E UTF8 lift_service_lab10`. База `lift_service_lab09` с результатами SQL-практики используется отдельно.
+
+В PowerShell из корня репозитория выполните:
+
+```powershell
+cd backend
+dotnet tool install --global dotnet-ef --version 10.0.15
+dotnet restore
+$dbConnection = Read-Host 'Введите строку подключения PostgreSQL целиком' -AsSecureString
+dotnet user-secrets set 'ConnectionStrings:Default' ([System.Net.NetworkCredential]::new('', $dbConnection).Password)
+Remove-Variable dbConnection
+dotnet ef database update -- --environment Development
+dotnet run
+```
+
+Для строки подключения используйте формат `Host=localhost;Port=5432;Database=lift_service_lab10;Username=postgres;Password=ВАШ_ПАРОЛЬ` со своими реквизитами. `user-secrets` хранит строку вне репозитория. Вместо него можно задать переменную окружения `ConnectionStrings__Default`. Если `dotnet-ef` уже установлен, проверьте его версию через `dotnet ef --version` и при необходимости выполните `dotnet tool update --global dotnet-ef --version 10.0.15`.
+
+Миграция `InitialCreate` создаёт таблицы и заполняет справочники. В новой базе список заявок пуст. Для этой базы достаточно `database update`.
+
+В [Swagger](http://localhost:5000/swagger) создайте заявку через `POST /api/lift-requests` и запишите её ID. Остановите API, снова выполните `dotnet run` и откройте `GET /api/lift-requests/{id}` с этим ID. Можно также использовать [коллекцию Postman](docs/api-collection/lift-requests.postman_collection.json).
+
+- [ЛР10. Отчёт и результаты проверки](docs/reports/lab-10.md)

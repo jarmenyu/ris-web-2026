@@ -11,12 +11,17 @@ public enum LiftRequestStatus
     Cancelled
 }
 
-public sealed record LiftRequest(
-    int Id,
-    string Number,
-    string Title,
-    string Description,
-    LiftRequestStatus Status,
-    int LiftId,
-    int CreatedByUserId,
-    int? AssigneeUserId);
+public sealed class LiftRequest
+{
+    public int Id { get; set; }
+    public required string Number { get; set; }
+    public required string Title { get; set; }
+    public required string Description { get; set; }
+    public LiftRequestStatus Status { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public int LiftId { get; set; }
+    public Lift Lift { get; set; } = null!;
+    public int CreatedByUserId { get; set; }
+    public int? AssigneeUserId { get; set; }
+    public User? Assignee { get; set; }
+}

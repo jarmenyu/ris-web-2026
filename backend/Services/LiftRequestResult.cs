@@ -7,6 +7,7 @@ public enum LiftRequestError
     InvalidLift,
     InvalidAssignee,
     NotFound,
+    DuplicateNumber,
     Conflict
 }
 
