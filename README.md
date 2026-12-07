@@ -96,8 +96,28 @@ dotnet run
 - `PATCH /api/lift-requests/{id}/assignee` принимает `assigneeUserId`.
 - `PATCH /api/lift-requests/{id}/status` принимает `status`. Для `InProgress` и `Closed` укажите ID назначенного лифтёра в учебном заголовке `X-User-Id`. Проверка входа и ролей появится в ЛР11.
 
-Для примеров есть лифты с ID `1` и `2`, лифтёры с ID `7` и `8`. Список заявок изначально пуст и хранится в памяти процесса. Перезапуск сервера сбрасывает созданные записи.
+Для примеров есть лифты с ID `1` и `2`, лифтёры с ID `7` и `8`. Список заявок изначально пуст и хранится в памяти процесса. Перезапуск backend сбрасывает созданные через API записи.
 
 В Postman выберите **Import**, откройте [коллекцию ЛР8](docs/api-collection/lift-requests.postman_collection.json) и запустите запросы в указанном порядке. Базовый адрес задан переменной `baseUrl`. Запрос создания записывает ID ответа в `liftRequestId` для следующих шагов.
 
 - [ЛР8. Отчёт и проверка REST API](docs/reports/lab-08.md)
+
+## ЛР9. PostgreSQL и SQL
+
+Установите и запустите PostgreSQL. В PowerShell из корня репозитория выполните команды ниже. Утилиты `createdb` и `psql` находятся в папке `bin` PostgreSQL. Если они не доступны через `PATH`, укажите полные пути. Замените `postgres` на своё имя пользователя при необходимости. При запросе пароля введите его в терминале.
+
+```powershell
+createdb -h localhost -U postgres -E UTF8 lift_service_lab09
+$env:PGCLIENTENCODING = 'UTF8'
+psql -h localhost -U postgres -d lift_service_lab09 -v ON_ERROR_STOP=1 -f db/schema.sql
+psql -h localhost -U postgres -d lift_service_lab09 -v ON_ERROR_STOP=1 -f db/seed.sql
+psql -h localhost -U postgres -d lift_service_lab09 -v ON_ERROR_STOP=1 -f db/queries.sql
+```
+
+Для повторной проверки создайте ещё одну пустую учебную базу и подставьте её имя во все команды. Так можно повторить инициализацию и сохранить результаты первого запуска. Для повторного просмотра данных в уже заполненной базе достаточно запустить `queries.sql`.
+
+Через pgAdmin создайте пустую учебную базу с кодировкой UTF-8. Откройте её в Query Tool и последовательно выполните `db/schema.sql`, `db/seed.sql` и `db/queries.sql`.
+
+PostgreSQL хранит учебные данные на диске. Подключение ASP.NET Core к базе входит в ЛР10.
+
+- [ЛР9. Отчёт и результаты SQL-запросов](docs/reports/lab-09.md)

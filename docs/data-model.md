@@ -45,6 +45,7 @@ erDiagram
         string title
         string description
         string status
+        timestamptz createdAt
         int liftId FK
         int createdByUserId FK
         int assigneeUserId FK "nullable"
@@ -99,6 +100,7 @@ erDiagram
 | `title` | varchar(80) | Обязательный заголовок длиной 5–80 символов после удаления пробелов по краям |
 | `description` | varchar(500) | Обязательное описание длиной 10–500 символов после удаления пробелов по краям |
 | `status` | text | Обязательный код `New`, `InProgress`, `Closed` или `Cancelled` |
+| `createdAt` | timestamptz | Обязательное время создания, по умолчанию текущее время |
 | `liftId` | integer | Обязательный FK → `Lift.id` |
 | `createdByUserId` | integer | Обязательный FK → `User.id`, автор с ролью `Watchman` |
 | `assigneeUserId` | integer, nullable | FK → `User.id`, назначенный пользователь с ролью `Mechanic` |
@@ -124,3 +126,5 @@ erDiagram
 Все поля содержат отдельные значения, первичные ключи состоят из одного `id`, а остальные поля описывают сущность своей таблицы. Корпус заявки определяется через `Lift.buildingId`. Это устраняет зависимость названия корпуса и его идентификатора от `liftId` внутри таблицы заявок. Модель соответствует третьей нормальной форме в рамках требований проекта.
 
 Правила запросов и статусов приведены в [контракте API](api-contract.md).
+
+В [схеме ЛР9](../db/schema.sql) имена таблиц и столбцов записаны в `snake_case`. Поле `created_at` используется в SQL для сортировки по времени создания.
