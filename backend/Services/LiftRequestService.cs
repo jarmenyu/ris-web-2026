@@ -1,3 +1,4 @@
+using LiftService.Api.Auth;
 using LiftService.Api.Data;
 using LiftService.Api.Dtos;
 using LiftService.Api.Models;
@@ -9,9 +10,9 @@ namespace LiftService.Api.Services;
 public sealed class LiftRequestService(AppDbContext db)
 {
     public async Task<IReadOnlyList<LiftRequestResponse>> GetAll(
-        LiftRequestStatus? status, CancellationToken cancellationToken)
+        SessionUser actor, LiftRequestStatus? status, CancellationToken cancellationToken)
     {
-        var query = WithDetails().AsNoTracking();
+        var query = VisibleTo(actor);
         if (status is { } filter)
         {
             query = query.Where(ticket => ticket.Status == filter);
@@ -21,15 +22,17 @@ public sealed class LiftRequestService(AppDbContext db)
         return tickets.Select(ToResponse).ToArray();
     }
 
-    public async Task<LiftRequestResponse?> GetById(int id, CancellationToken cancellationToken)
+    public async Task<LiftRequestResult> GetById(int id, SessionUser actor, CancellationToken cancellationToken)
     {
-        var ticket = await WithDetails().AsNoTracking()
+        var ticket = await VisibleTo(actor)
             .SingleOrDefaultAsync(row => row.Id == id, cancellationToken);
-        return ticket is null ? null : ToResponse(ticket);
+        if (ticket is not null) return new(ToResponse(ticket));
+        return await db.LiftRequests.AnyAsync(row => row.Id == id, cancellationToken)
+            ? Forbidden() : MissingTicket();
     }
 
     public async Task<LiftRequestResult> Create(
-        string title, int liftId, string description, CancellationToken cancellationToken)
+        string title, int liftId, string description, SessionUser actor, CancellationToken cancellationToken)
     {
         var lift = await db.Lifts.Include(row => row.Building)
             .SingleOrDefaultAsync(row => row.Id == liftId, cancellationToken);
@@ -37,6 +40,8 @@ public sealed class LiftRequestService(AppDbContext db)
         {
             return new(null, LiftRequestError.InvalidLift, "Выберите существующий лифт.");
         }
+        if (actor.Role != Roles.Watchman || lift.BuildingId != actor.BuildingId)
+            return Forbidden();
 
         var ticket = new LiftRequest
         {
@@ -45,7 +50,7 @@ public sealed class LiftRequestService(AppDbContext db)
             Description = description,
             Status = LiftRequestStatus.New,
             Lift = lift,
-            CreatedByUserId = AppDbContext.DemoAuthorId
+            CreatedByUserId = actor.Id
         };
 
         // PostgreSQL выдаёт ID при вставке. Обе записи номера выполняются в одной транзакции.
@@ -98,13 +103,21 @@ public sealed class LiftRequestService(AppDbContext db)
     }
 
     public async Task<LiftRequestResult> ChangeStatus(
-        int id, LiftRequestStatus nextStatus, int? userId, CancellationToken cancellationToken)
+        int id, LiftRequestStatus nextStatus, SessionUser actor, CancellationToken cancellationToken)
     {
         var ticket = await WithDetails().SingleOrDefaultAsync(row => row.Id == id, cancellationToken);
         if (ticket is null)
         {
             return MissingTicket();
         }
+
+        var hasAccess = actor.Role switch
+        {
+            Roles.Master => nextStatus == LiftRequestStatus.Cancelled,
+            Roles.Mechanic => ticket.AssigneeUserId == actor.Id && nextStatus != LiftRequestStatus.Cancelled,
+            _ => false
+        };
+        if (!hasAccess) return Forbidden();
 
         var allowed = (ticket.Status, nextStatus) switch
         {
@@ -118,19 +131,6 @@ public sealed class LiftRequestService(AppDbContext db)
             return Conflict($"Переход из {ticket.Status} в {nextStatus} запрещён.");
         }
 
-        if (nextStatus is LiftRequestStatus.InProgress or LiftRequestStatus.Closed)
-        {
-            if (ticket.AssigneeUserId is null)
-            {
-                return Conflict("Сначала назначьте исполнителя.");
-            }
-
-            if (ticket.AssigneeUserId != userId)
-            {
-                return Conflict("Изменить статус может только назначенный лифтёр.");
-            }
-        }
-
         ticket.Status = nextStatus;
         return await SaveUpdate(ticket, cancellationToken);
     }
@@ -138,6 +138,18 @@ public sealed class LiftRequestService(AppDbContext db)
     private IQueryable<LiftRequest> WithDetails() =>
         db.LiftRequests.Include(ticket => ticket.Lift).ThenInclude(lift => lift.Building)
             .Include(ticket => ticket.Assignee);
+
+    private IQueryable<LiftRequest> VisibleTo(SessionUser actor)
+    {
+        var query = WithDetails().AsNoTracking();
+        return actor.Role switch
+        {
+            Roles.Master => query,
+            Roles.Watchman => query.Where(ticket => ticket.Lift.BuildingId == actor.BuildingId),
+            Roles.Mechanic => query.Where(ticket => ticket.AssigneeUserId == actor.Id),
+            _ => query.Where(ticket => false)
+        };
+    }
 
     private async Task<LiftRequestResult> SaveUpdate(LiftRequest ticket, CancellationToken cancellationToken)
     {
@@ -154,6 +166,9 @@ public sealed class LiftRequestService(AppDbContext db)
 
     private static LiftRequestResult MissingTicket() =>
         new(null, LiftRequestError.NotFound, "Заявка не найдена.");
+
+    private static LiftRequestResult Forbidden() =>
+        new(null, LiftRequestError.Forbidden, "Нет прав на эту заявку или действие.");
 
     private static LiftRequestResult Conflict(string detail) =>
         new(null, LiftRequestError.Conflict, detail);

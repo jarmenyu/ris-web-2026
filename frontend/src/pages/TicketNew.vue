@@ -1,7 +1,7 @@
 <script setup>
 import { nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { createTicket } from '../api/tickets.js'
+import { createTicket, getLifts } from '../api/tickets.js'
 import { validateTicket } from '../ticketValidation.js'
 import { lastCreatedTicket } from '../ticketsStore.js'
 
@@ -13,8 +13,22 @@ const submitError = ref('')
 const isSubmitting = ref(false)
 const formElement = ref(null)
 const firstField = ref(null)
+const lifts = ref([])
+const directoryError = ref('')
 
-onMounted(() => firstField.value?.focus())
+async function loadLifts() {
+  directoryError.value = ''
+  try {
+    lifts.value = await getLifts()
+  } catch (error) {
+    directoryError.value = error.message
+  }
+}
+
+onMounted(() => {
+  firstField.value?.focus()
+  void loadLifts()
+})
 
 function focusFirstError() {
   return nextTick(() => formElement.value?.querySelector('[aria-invalid="true"]')?.focus())
@@ -76,18 +90,23 @@ async function onCreate() {
         <p v-if="errors.title" id="title-error" class="field-error">{{ errors.title }}</p>
       </div>
       <div class="field">
-        <label for="liftId">ID лифта из справочника</label>
-        <input
+        <label for="liftId">Лифт</label>
+        <select
           id="liftId"
           v-model.number="form.liftId"
           name="liftId"
-          type="number"
-          min="1"
-          step="1"
           required
           :aria-invalid="errors.liftId ? 'true' : undefined"
           :aria-describedby="errors.liftId ? 'lift-error' : undefined"
-        />
+        >
+          <option value="" disabled>Выбери лифт</option>
+          <option v-for="lift in lifts" :key="lift.id" :value="lift.id">
+            {{ lift.buildingName }}, {{ lift.name }}
+          </option>
+        </select>
+        <div v-if="directoryError" role="alert">
+          {{ directoryError }} <button type="button" @click="loadLifts">Повторить</button>
+        </div>
         <p v-if="errors.liftId" id="lift-error" class="field-error">{{ errors.liftId }}</p>
       </div>
       <div class="field">

@@ -5,7 +5,6 @@ namespace LiftService.Api.Data;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    public const int DemoAuthorId = 3;
     public const string RequestNumberIndex = "lift_requests_number_key";
 
     public DbSet<Building> Buildings => Set<Building>();
@@ -47,6 +46,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             user.HasKey(row => row.Id).HasName("users_pkey");
             user.Property(row => row.Id).HasColumnName("id").UseIdentityAlwaysColumn();
             user.Property(row => row.Login).HasColumnName("login");
+            user.Property(row => row.PasswordHash).HasColumnName("password_hash").IsConcurrencyToken();
             user.Property(row => row.FullName).HasColumnName("full_name");
             user.Property(row => row.Role).HasColumnName("role");
             user.Property(row => row.BuildingId).HasColumnName("building_id");
@@ -99,7 +99,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             new Lift { Id = 1, Name = "Лифт №1", BuildingId = 1 },
             new Lift { Id = 2, Name = "Лифт №2", BuildingId = 2 });
         model.Entity<User>().HasData(
-            new User { Id = DemoAuthorId, Login = "watchman-a", FullName = "Мария Петрова", Role = "Watchman", BuildingId = 1 },
+            new User { Id = 3, Login = "watchman-a", FullName = "Мария Петрова", Role = "Watchman", BuildingId = 1 },
             new User { Id = 4, Login = "watchman-d", FullName = "Анна Волкова", Role = "Watchman", BuildingId = 2 },
             new User { Id = 5, Login = "master", FullName = "Игорь Кузнецов", Role = "Master" },
             new User { Id = 7, Login = "mechanic", FullName = "Алексей Иванов", Role = "Mechanic" },

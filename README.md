@@ -8,6 +8,8 @@
 
 ## Документы
 
+Текущая версия запускается по [инструкции ЛР11](#лр11-вход-и-права).
+
 - [Заявка на тему](docs/project-proposal.md)
 - [ЛР1. Техническое задание](docs/lab-01-requirements.md)
 - [ЛР2. Архитектура](docs/architecture.md)
@@ -62,7 +64,7 @@ npm run dev
 
 ## ЛР6. Клиент API
 
-Перед запуском можно скопировать `frontend/.env.example` в `frontend/.env`. По умолчанию Vue использует учебный mock с задержкой около полусекунды. Для HTTP-режима установите `VITE_USE_MOCK=false`. Адрес API задаётся через `VITE_API_BASE_URL` и по умолчанию равен `http://localhost:5000`. После изменения настроек перезапустите Vite.
+В версии ЛР6 (коммит `01f1ff8`) клиент поддерживал учебный mock и HTTP-режим. С ЛР11 Vue обращается к API через Vite. Адрес backend для локального запуска задаётся в `frontend/.env` через `VITE_API_BASE_URL`, по умолчанию — `http://localhost:5000`.
 
 - [ЛР6. Отчёт и проверка ответов API](docs/reports/lab-06.md)
 
@@ -96,11 +98,11 @@ dotnet run
 - `GET /api/lift-requests/{id}` возвращает одну заявку.
 - `POST /api/lift-requests` принимает `title`, `liftId` и `description`. Номер, ID и статус `New` задаёт сервер.
 - `PATCH /api/lift-requests/{id}/assignee` принимает `assigneeUserId`.
-- `PATCH /api/lift-requests/{id}/status` принимает `status`. Для `InProgress` и `Closed` укажите ID назначенного лифтёра в учебном заголовке `X-User-Id`. Проверка входа и ролей появится в ЛР11.
+- `PATCH /api/lift-requests/{id}/status` принимает `status`. В ЛР8 для демонстрации использовался заголовок `X-User-Id`. С ЛР11 сервер определяет исполнителя по сеансу входа.
 
 Для примеров есть лифты с ID `1` и `2`, лифтёры с ID `7` и `8`. В версии ЛР8 заявки хранились в памяти процесса. В текущей версии они записываются в PostgreSQL.
 
-В Postman выберите **Import**, откройте [коллекцию ЛР8](docs/api-collection/lift-requests.postman_collection.json) и запустите запросы в указанном порядке. Базовый адрес задан переменной `baseUrl`. Запрос создания записывает ID ответа в `liftRequestId` для следующих шагов.
+Для воспроизведения ЛР8 на коммите `4b77f9c` импортируйте в Postman [коллекцию ЛР8](docs/api-collection/lift-requests.postman_collection.json). Базовый адрес задан переменной `baseUrl`. Запрос создания записывает ID ответа в `liftRequestId` для следующих шагов.
 
 - [ЛР8. Отчёт и проверка REST API](docs/reports/lab-08.md)
 
@@ -145,6 +147,37 @@ dotnet run
 
 Миграция `InitialCreate` создаёт таблицы и заполняет справочники. В новой базе список заявок пуст. Для этой базы достаточно `database update`.
 
-В [Swagger](http://localhost:5000/swagger) создайте заявку через `POST /api/lift-requests` и запишите её ID. Остановите API, снова выполните `dotnet run` и откройте `GET /api/lift-requests/{id}` с этим ID. Можно также использовать [коллекцию Postman](docs/api-collection/lift-requests.postman_collection.json).
+В версии ЛР10 рестарт проверялся созданием заявки через `POST /api/lift-requests` и повторным чтением через `GET /api/lift-requests/{id}`. С ЛР11 для повторения проверки сначала войдите как вахтёр в [Swagger](http://localhost:5000/swagger) через `POST /api/auth/login`.
 
 - [ЛР10. Отчёт и результаты проверки](docs/reports/lab-10.md)
+
+## ЛР11. Вход и права
+
+Для первого запуска настройте подключение к PostgreSQL по разделу ЛР10. С существующей базой ЛР10 продолжайте с той же строкой подключения. Из корня репозитория выполните в PowerShell
+
+```powershell
+cd backend
+dotnet ef database update -- --environment Development
+dotnet run -- --init-lab-accounts
+dotnet run
+```
+
+Команда настройки выдаёт отдельный случайный пароль каждому учебному логину. Сохраните выданные пары при первом запуске. Повторный запуск пропускает уже настроенные записи. В PostgreSQL хранится хэш ASP.NET Core Identity с индивидуальной солью.
+
+Во втором терминале из корня репозитория запустите клиент
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Откройте адрес Vite из терминала. Запросы к `/api` проходят через прокси Vite к backend на `http://localhost:5000`. Сервер выдаёт HttpOnly-cookie со сроком сеанса один час. Кнопка «Выйти» удаляет cookie из браузера.
+
+Ключи для защиты cookie ASP.NET Core хранит в профиле пользователя. При запуске с отдельным профилем для тестов каталог можно задать переменной `DataProtection__KeyDirectory` вне репозитория.
+
+1. Войдите как `watchman-d` и создайте заявку на лифт корпуса Д.
+2. Выйдите, войдите как `master` и назначьте Алексея Иванова.
+3. Войдите как `mechanic`, возьмите заявку в работу и завершите ремонт. Для проверки границ доступа есть второй лифтёр `mechanic-2` и вахтёр другого корпуса `watchman-a`.
+
+[Матрица ролей](docs/role-matrix.md) · [Отчёт и снимок экрана](docs/reports/lab-11.md)

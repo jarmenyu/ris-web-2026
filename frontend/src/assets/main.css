@@ -16,6 +16,7 @@ p {
 }
 
 button,
+select,
 input,
 textarea {
   font: inherit;
@@ -198,6 +199,20 @@ textarea {
 textarea {
   resize: vertical;
 }
+
+select {
+  padding: .5rem;
+  border: 1px solid #819c91;
+  border-radius: .375rem;
+  background: #fff;
+  color: inherit;
+}
+
+.session-label { align-self: center; padding-inline: .5rem; }
+.ticket-description { color: #485f57; overflow-wrap: anywhere; white-space: pre-wrap; }
+.row-actions, .status-filter { display: grid; gap: .4rem; }
+.status-filter { margin-top: 1rem; max-width: 13rem; }
+.row-actions button, td > button { padding: .4rem .6rem; }
 
 .hint {
   font-size: .875rem;

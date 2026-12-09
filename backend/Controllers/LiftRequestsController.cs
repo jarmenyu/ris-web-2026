@@ -1,12 +1,18 @@
+using LiftService.Api.Auth;
 using LiftService.Api.Dtos;
 using LiftService.Api.Models;
 using LiftService.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LiftService.Api.Controllers;
 
 [ApiController]
 [Route("api/lift-requests")]
+[Authorize]
+[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
 public sealed class LiftRequestsController(LiftRequestService service) : ControllerBase
 {
@@ -18,7 +24,7 @@ public sealed class LiftRequestsController(LiftRequestService service) : Control
     {
         if (status is null)
         {
-            return Ok(await service.GetAll(null, cancellationToken));
+            return Ok(await service.GetAll(SessionUser.From(User), null, cancellationToken));
         }
 
         if (!TryReadStatus(status, out var parsed))
@@ -26,7 +32,7 @@ public sealed class LiftRequestsController(LiftRequestService service) : Control
             return InvalidField("status", "Укажите New, InProgress, Closed или Cancelled.");
         }
 
-        return Ok(await service.GetAll(parsed, cancellationToken));
+        return Ok(await service.GetAll(SessionUser.From(User), parsed, cancellationToken));
     }
 
     [HttpGet("{id:int}")]
@@ -34,13 +40,12 @@ public sealed class LiftRequestsController(LiftRequestService service) : Control
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<LiftRequestResponse>> GetById(int id, CancellationToken cancellationToken)
     {
-        var ticket = await service.GetById(id, cancellationToken);
-        return ticket is null
-            ? Problem(statusCode: StatusCodes.Status404NotFound, title: "Заявка не найдена.")
-            : Ok(ticket);
+        var result = await service.GetById(id, SessionUser.From(User), cancellationToken);
+        return result.Ticket is { } ticket ? Ok(ticket) : Failure(result);
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.Watchman)]
     [ProducesResponseType<LiftRequestResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -48,13 +53,14 @@ public sealed class LiftRequestsController(LiftRequestService service) : Control
         CreateLiftRequest request, CancellationToken cancellationToken)
     {
         var result = await service.Create(
-            request.Title!.Trim(), request.LiftId, request.Description!.Trim(), cancellationToken);
+            request.Title!.Trim(), request.LiftId, request.Description!.Trim(), SessionUser.From(User), cancellationToken);
         return result.Ticket is { } ticket
             ? CreatedAtAction(nameof(GetById), new { id = ticket.Id }, ticket)
             : Failure(result);
     }
 
     [HttpPatch("{id:int}/assignee")]
+    [Authorize(Roles = Roles.Master)]
     [ProducesResponseType<LiftRequestResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -67,20 +73,20 @@ public sealed class LiftRequestsController(LiftRequestService service) : Control
     }
 
     [HttpPatch("{id:int}/status")]
+    [Authorize(Roles = Roles.Master + "," + Roles.Mechanic)]
     [ProducesResponseType<LiftRequestResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<LiftRequestResponse>> ChangeStatus(
-        int id, UpdateStatusRequest request, [FromHeader(Name = "X-User-Id")] int? userId,
-        CancellationToken cancellationToken)
+        int id, UpdateStatusRequest request, CancellationToken cancellationToken)
     {
         if (!TryReadStatus(request.Status, out var parsed))
         {
             return InvalidField("status", "Укажите New, InProgress, Closed или Cancelled.");
         }
 
-        var result = await service.ChangeStatus(id, parsed, userId, cancellationToken);
+        var result = await service.ChangeStatus(id, parsed, SessionUser.From(User), cancellationToken);
         return result.Ticket is { } ticket ? Ok(ticket) : Failure(result);
     }
 
@@ -92,6 +98,7 @@ public sealed class LiftRequestsController(LiftRequestService service) : Control
         {
             LiftRequestError.InvalidLift => InvalidField("liftId", result.Detail!),
             LiftRequestError.InvalidAssignee => InvalidField("assigneeUserId", result.Detail!),
+            LiftRequestError.Forbidden => Problem(statusCode: StatusCodes.Status403Forbidden, title: result.Detail),
             LiftRequestError.NotFound => Problem(
                 statusCode: StatusCodes.Status404NotFound, title: result.Detail),
             LiftRequestError.DuplicateNumber => Problem(
