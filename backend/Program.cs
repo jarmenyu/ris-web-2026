@@ -65,6 +65,11 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     };
 });
 builder.Services.AddAuthorization();
+builder.Services.AddCors(options => options.AddPolicy("LocalVue", policy => policy
+    .WithOrigins("http://localhost:5173")
+    .WithMethods("GET", "POST", "PATCH")
+    .WithHeaders("Content-Type")
+    .AllowCredentials()));
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new() { Title = "Лифт-Сервис API", Version = "v1" });
@@ -82,6 +87,7 @@ if (args.Contains("--init-lab-accounts"))
     return;
 }
 
+if (app.Environment.IsDevelopment()) app.UseCors("LocalVue");
 app.UseAuthentication();
 app.UseAuthorization();
 

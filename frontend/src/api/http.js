@@ -1,9 +1,11 @@
+const apiOrigin = (import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? 'http://localhost:5000' : '')).replace(/\/+$/, '')
+
 export async function request(path, { method = 'GET', body, notifyUnauthorized = true } = {}) {
   let response
   try {
-    response = await fetch('/api' + path, {
+    response = await fetch(apiOrigin + '/api' + path, {
       method,
-      credentials: 'same-origin',
+      credentials: 'include',
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     })

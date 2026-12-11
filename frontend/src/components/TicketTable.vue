@@ -30,7 +30,7 @@ const statusLabels = {
       </thead>
       <tbody>
         <tr v-for="item in items" :key="item.id">
-          <th scope="row">{{ item.number }}</th>
+          <th scope="row">{{ item.number }}<br><small>ID {{ item.id }}</small></th>
           <td><strong>{{ item.title }}</strong><p class="ticket-description">{{ item.description }}</p></td>
           <td>{{ item.liftName }}</td>
           <td>

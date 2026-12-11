@@ -6,9 +6,66 @@
 - **Стек:** Vue 3 + ASP.NET Core + PostgreSQL
 - **Статус темы:** ждём утверждения
 
-## Документы
+## ЛР12. Запуск с нуля
 
-Текущая версия запускается по [инструкции ЛР11](#лр11-вход-и-права).
+Вахтёр сообщает о неисправности лифта, мастер назначает исполнителя, лифтёр берёт заявку в ремонт. Все трое работают с одной записью в PostgreSQL.
+
+Для локального стенда нужны Node.js 24.12 или новее, .NET SDK 10 и запущенный PostgreSQL 18 с утилитами `createdb` и `psql` в PATH. Версии библиотек зафиксированы в `frontend/package-lock.json` и `backend/backend.csproj`. Дальше команды для PowerShell. Каждый терминал откройте в корне репозитория.
+
+### 1. База и API
+
+Один раз создайте пустую базу. При другом имени пользователя замените `postgres` и в команде, и в строке подключения.
+
+```powershell
+createdb -h localhost -p 5432 -U postgres -E UTF8 lift_service_lab12
+cd backend
+dotnet restore
+dotnet tool install --global dotnet-ef --version 10.0.15
+```
+
+Если инструмент уже установлен, проверьте `dotnet ef --version`. Для перехода на указанную версию используйте `dotnet tool update --global dotnet-ef --version 10.0.15`.
+
+В том же терминале введите полную строку подключения вида `Host=localhost;Port=5432;Database=lift_service_lab12;Username=postgres;Password=ВАШ_ПАРОЛЬ`. Настройка действует до закрытия терминала.
+
+```powershell
+$dbConnection = Read-Host 'Строка подключения PostgreSQL' -AsSecureString
+$env:ConnectionStrings__Default = [System.Net.NetworkCredential]::new('', $dbConnection).Password
+Remove-Variable dbConnection
+dotnet ef database update -- --environment Development
+dotnet run -- --init-lab-accounts
+dotnet run
+```
+
+Миграции создают таблицы, корпуса, лифты и пользователей. SQL-скрипты ЛР9 относятся к отдельной базе. Сохраните локально пароли, выданные командой `--init-lab-accounts`: при повторном запуске она пропустит настроенные записи. С существующей базой ЛР11 укажите её имя и примените миграции. Ранее выданные пароли продолжат работать.
+
+Проверка API: [health](http://localhost:5000/health) возвращает `ok`. В среде Development доступен [Swagger](http://localhost:5000/swagger).
+
+### 2. Vue
+
+Во втором терминале создайте локальную настройку и запустите клиент.
+
+```powershell
+cd frontend
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+npm.cmd ci
+npm.cmd run dev
+```
+
+Если `.env` остался от предыдущей работы, сверьте две строки с [.env.example](frontend/.env.example) перед запуском: `VITE_USE_MOCK=false` и `VITE_API_BASE_URL=http://localhost:5000`. После изменения перезапустите Vite.
+
+Откройте [http://localhost:5173](http://localhost:5173). Запросы из браузера идут прямо на порт 5000. API разрешает этому origin читать ответы с сессионной cookie. Используйте `localhost` в обоих адресах.
+
+### 3. Проверка одной заявки
+
+| Учебный логин | Действие |
+|---|---|
+| `watchman-d` | Войдите, откройте «Создать заявку» и выберите лифт №2 корпуса Д. Запишите ID и номер новой строки. |
+| `master` | После смены пользователя найдите эту строку и выберите Алексея Иванова в списке исполнителей. Статус останется «Поступила». |
+| `mechanic` | Войдите как Алексей Иванов и нажмите «Взять в работу». У той же заявки появится статус «В ремонте». |
+
+Ещё две учётные записи для сравнения прав — `watchman-a` (корпус А) и `mechanic-2` (Дмитрий Смирнов). Для смены пользователя нажмите «Выйти». Как сверить ответ Network, выполнить SELECT и проверить тот же ID после рестарта, описано в [таблице приёмки](docs/acceptance-check.md). Результат прогона и ограничения доступны в [отчёте ЛР12](docs/reports/lab-12.md) и [списке известных дефектов](docs/known-defects.md).
+
+## Документы
 
 - [Заявка на тему](docs/project-proposal.md)
 - [ЛР1. Техническое задание](docs/lab-01-requirements.md)
@@ -64,7 +121,7 @@ npm run dev
 
 ## ЛР6. Клиент API
 
-В версии ЛР6 (коммит `01f1ff8`) клиент поддерживал учебный mock и HTTP-режим. С ЛР11 Vue обращается к API через Vite. Адрес backend для локального запуска задаётся в `frontend/.env` через `VITE_API_BASE_URL`, по умолчанию — `http://localhost:5000`.
+В версии ЛР6 (коммит `01f1ff8`) клиент поддерживал учебный mock и HTTP-режим. В ЛР11 запросы шли через прокси Vite. В ЛР12 браузер обращается к API напрямую по адресу из `VITE_API_BASE_URL`.
 
 - [ЛР6. Отчёт и проверка ответов API](docs/reports/lab-06.md)
 
@@ -172,7 +229,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Откройте адрес Vite из терминала. Запросы к `/api` проходят через прокси Vite к backend на `http://localhost:5000`. Сервер выдаёт HttpOnly-cookie со сроком сеанса один час. Кнопка «Выйти» удаляет cookie из браузера.
+В версии ЛР11 запросы к `/api` проходили через прокси Vite. Сервер выдаёт HttpOnly-cookie со сроком сеанса один час. Кнопка «Выйти» удаляет cookie из браузера. Для текущей версии используйте инструкцию ЛР12 в начале README.
 
 Ключи для защиты cookie ASP.NET Core хранит в профиле пользователя. При запуске с отдельным профилем для тестов каталог можно задать переменной `DataProtection__KeyDirectory` вне репозитория.
 
