@@ -27,7 +27,7 @@ dotnet tool install --global dotnet-ef --version 10.0.15
 
 Если инструмент уже установлен, проверьте `dotnet ef --version`. Для перехода на указанную версию используйте `dotnet tool update --global dotnet-ef --version 10.0.15`.
 
-В том же терминале введите полную строку подключения вида `Host=localhost;Port=5432;Database=lift_service_lab12;Username=postgres;Password=ВАШ_ПАРОЛЬ`. Настройка действует до закрытия терминала.
+В том же терминале введите полную строку подключения вида `Host=localhost;Port=5432;Database=lift_service_lab12;Username=postgres;Password=ВАШ_ПАРОЛЬ`. Настройка действует до закрытия терминала. [Пример конфигурации Development](backend/appsettings.Development.json.example) показывает структуру настройки. Для этого раздела подставьте имя базы `lift_service_lab12`.
 
 ```powershell
 $dbConnection = Read-Host 'Строка подключения PostgreSQL' -AsSecureString
@@ -188,6 +188,8 @@ PostgreSQL хранит учебные данные на диске. Подкл�
 ## ЛР10. EF Core и PostgreSQL
 
 Запустите PostgreSQL и создайте отдельную пустую базу `lift_service_lab10`. Это можно сделать в pgAdmin или командой `createdb -h localhost -U postgres -E UTF8 lift_service_lab10`. База `lift_service_lab09` с результатами SQL-практики используется отдельно.
+
+Откройте [backend/appsettings.Development.json.example](backend/appsettings.Development.json.example). В `ConnectionStrings:Default` приведены адрес, порт, имя базы, пользователь и заглушка `Password={PUT_YOUR_PASSWORD_HERE}`. Подставьте свои реквизиты при вводе строки в следующей команде. Сохранённое значение `user-secrets` ASP.NET Core прочитает в среде Development при миграциях и запуске API.
 
 В PowerShell из корня репозитория выполните:
 

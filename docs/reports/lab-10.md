@@ -60,3 +60,11 @@ WHERE id = 2;
 ```
 
 Все 11 запросов из [коллекции ЛР8](../api-collection/lift-requests.postman_collection.json) вернули ожидаемые коды. Дополнительная проверка с 12 параллельными POST подтвердила, что у каждой заявки свой ID и номер.
+
+## Пример подключения для повторного запуска
+
+Добавлен [appsettings.Development.json.example](../../backend/appsettings.Development.json.example) с ключом `ConnectionStrings:Default`. Пример задаёт базу `lift_service_lab10`, пользователя `postgres`, порт `5432` и поле `Password={PUT_YOUR_PASSWORD_HERE}`. Для своего стенда реквизиты вводятся через `dotnet user-secrets set` по [инструкции README](../../README.md#лр10-ef-core-и-postgresql).
+
+Файл `.example` служит образцом структуры JSON. Настройку для работающего API читает стандартный провайдер `user-secrets` в Development. [Замечание преподавателя №4](https://github.com/jarmenyu/ris-web-2026/issues/4)
+
+При повторной проверке строка из примера была заполнена реквизитами отдельной тестовой PostgreSQL и сохранена в изолированном хранилище `user-secrets`. Переменная `ConnectionStrings__Default` в процессе отсутствовала. Команда обновления базы применила три актуальные миграции. Запущенный API принял вход вахтёра и вернул `200` с пустым списком заявок из новой базы. После проверки временная запись секрета удалена. В отслеживаемых `appsettings*.json` значения пароля и JWT-ключа отсутствуют.
