@@ -19,7 +19,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             building.ToTable("buildings");
             building.HasKey(row => row.Id).HasName("buildings_pkey");
             building.Property(row => row.Id).HasColumnName("id").UseIdentityAlwaysColumn();
-            building.Property(row => row.Name).HasColumnName("name");
+            building.Property(row => row.Name).HasColumnName("name").HasMaxLength(128);
             building.HasIndex(row => row.Name).IsUnique().HasDatabaseName("buildings_name_key");
         });
 
@@ -28,7 +28,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             lift.ToTable("lifts");
             lift.HasKey(row => row.Id).HasName("lifts_pkey");
             lift.Property(row => row.Id).HasColumnName("id").UseIdentityAlwaysColumn();
-            lift.Property(row => row.Name).HasColumnName("name");
+            lift.Property(row => row.Name).HasColumnName("name").HasMaxLength(128);
             lift.Property(row => row.BuildingId).HasColumnName("building_id");
             lift.HasIndex(row => new { row.BuildingId, row.Name }).IsUnique()
                 .HasDatabaseName("lifts_building_name_unique");
@@ -45,10 +45,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             });
             user.HasKey(row => row.Id).HasName("users_pkey");
             user.Property(row => row.Id).HasColumnName("id").UseIdentityAlwaysColumn();
-            user.Property(row => row.Login).HasColumnName("login");
+            user.Property(row => row.Login).HasColumnName("login").HasMaxLength(128);
             user.Property(row => row.PasswordHash).HasColumnName("password_hash").IsConcurrencyToken();
-            user.Property(row => row.FullName).HasColumnName("full_name");
-            user.Property(row => row.Role).HasColumnName("role");
+            user.Property(row => row.FullName).HasColumnName("full_name").HasMaxLength(200);
+            user.Property(row => row.Role).HasColumnName("role").HasMaxLength(16);
             user.Property(row => row.BuildingId).HasColumnName("building_id");
             user.HasIndex(row => row.Login).IsUnique().HasDatabaseName("users_login_key");
             user.HasIndex(row => row.BuildingId).HasDatabaseName("users_building_id_idx");
@@ -68,11 +68,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             });
             request.HasKey(row => row.Id).HasName("lift_requests_pkey");
             request.Property(row => row.Id).HasColumnName("id").UseIdentityAlwaysColumn();
-            request.Property(row => row.Number).HasColumnName("number");
+            request.Property(row => row.Number).HasColumnName("number").HasMaxLength(32);
             request.Property(row => row.Title).HasColumnName("title").HasMaxLength(80);
             request.Property(row => row.Description).HasColumnName("description").HasMaxLength(500);
             request.Property(row => row.Status).HasColumnName("status").HasConversion<string>()
-                .HasDefaultValue(LiftRequestStatus.New).IsConcurrencyToken();
+                .HasMaxLength(16).HasDefaultValue(LiftRequestStatus.New).IsConcurrencyToken();
             request.Property(row => row.CreatedAt).HasColumnName("created_at")
                 .HasColumnType("timestamp with time zone").HasDefaultValueSql("CURRENT_TIMESTAMP");
             request.Property(row => row.LiftId).HasColumnName("lift_id");

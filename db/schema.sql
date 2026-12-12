@@ -2,21 +2,21 @@ BEGIN;
 
 CREATE TABLE buildings (
     id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name text NOT NULL UNIQUE
+    name varchar(128) NOT NULL UNIQUE
 );
 
 CREATE TABLE lifts (
     id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name text NOT NULL,
+    name varchar(128) NOT NULL,
     building_id integer NOT NULL REFERENCES buildings (id),
     CONSTRAINT lifts_building_name_unique UNIQUE (building_id, name)
 );
 
 CREATE TABLE users (
     id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    login text NOT NULL UNIQUE,
-    full_name text NOT NULL,
-    role text NOT NULL,
+    login varchar(128) NOT NULL UNIQUE,
+    full_name varchar(200) NOT NULL,
+    role varchar(16) NOT NULL,
     building_id integer REFERENCES buildings (id),
     CONSTRAINT users_role_check CHECK (role IN ('Watchman', 'Master', 'Mechanic')),
     CONSTRAINT users_building_check CHECK ((role = 'Watchman') = (building_id IS NOT NULL))
@@ -24,10 +24,10 @@ CREATE TABLE users (
 
 CREATE TABLE lift_requests (
     id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    number text NOT NULL UNIQUE,
+    number varchar(32) NOT NULL UNIQUE,
     title varchar(80) NOT NULL,
     description varchar(500) NOT NULL,
-    status text NOT NULL DEFAULT 'New',
+    status varchar(16) NOT NULL DEFAULT 'New',
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     lift_id integer NOT NULL REFERENCES lifts (id),
     created_by_user_id integer NOT NULL REFERENCES users (id),
